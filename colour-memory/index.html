@@ -9,7 +9,7 @@ const labels=[2,1,4,3,5],backgrounds=['orange','white','yellow','white','blue'],
 let phase='menu',slots=[],deadline,expected,frame,timer;
 function paintOrder(){ctx.drawImage(order,0,0);for(let i=0;i<5;i++){const source=slots[i];ctx.drawImage(order,19+source*186,100,177,200,19+i*186,100,177,200)}}
 function finish(title,message){clearTimeout(timer);cancelAnimationFrame(frame);phase='menu';get('answer').hidden=get('track').hidden=true;get('overlay').hidden=false;get('title').textContent=title;get('message').textContent=message;get('start').focus()}
-function tick(){if(phase!=='answer')return;const left=deadline-performance.now();if(left<=0){finish('Time's up','Answer: '+expected);return}get('fill').style.transform='scaleX('+left/20000+')';frame=requestAnimationFrame(tick)}
+function tick(){if(phase!=='answer')return;const left=deadline-performance.now();if(left<=0){finish('Time expired','Answer: '+expected);return}get('fill').style.transform='scaleX('+left/20000+')';frame=requestAnimationFrame(tick)}
 function begin(shuffle){slots=[0,1,2,3,4];if(shuffle){for(let i=4;i>0;i--){let j=Math.floor(Math.random()*(i+1));[slots[i],slots[j]]=[slots[j],slots[i]]}}
  const shown=slots.map(i=>labels[i]);expected=backgrounds[shown.indexOf(1)]+' '+shapes[shown.indexOf(2)];get('overlay').hidden=true;phase='order';paintOrder();
  timer=setTimeout(()=>{ctx.drawImage(cards,0,0);phase='answer';get('answer').value='';get('answer').hidden=get('track').hidden=false;get('answer').focus();deadline=performance.now()+20000;tick()},4500)}
