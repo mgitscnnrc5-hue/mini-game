@@ -10,6 +10,22 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const fields={'background color':'bg','shape color':'fill','shape':'shape','number':'number','number color':'ink','color text':'word','shape text':'shapeWord','color text background color':'wordInk','shape text background color':'shapeInk'};
 let phase='menu',order=[],cards,questions,expected,timer,frame,deadline;
+const readerEnabled=new URLSearchParams(location.search).get('reader')==='1', baseTitle=document.title;
+const cardFields=Object.values(fields), vocabulary=[...colours,...shapes,1,2,3,4,5,6,7,8,9];
+let roundKey;
+function publishPhase(){
+ if(!readerEnabled)return;
+ let payload='';
+ if(phase==='memory')payload='M:'+order.join('');
+ if(phase==='answer'&&document.activeElement===el('answer')){
+  const visibleCards=cards.map(card=>cardFields.map(f=>vocabulary.indexOf(card[f]).toString(36)).join('')).join('.');
+  const prompt=questions.map(q=>String(q.id)+cardFields.indexOf(fields[q.type])).join('');
+  payload='A:'+visibleCards+':'+prompt;
+ }
+ document.title=payload?baseTitle+' [CM2:'+roundKey+':'+payload+']':baseTitle;
+}
+el('answer').addEventListener('focus',publishPhase);
+el('answer').addEventListener('blur',()=>{if(readerEnabled)document.title=baseTitle});
 function makeRound(){
  let next;do{next=shuffled([1,2,3,4,5])}while(next.join()===order.join());order=next;
  const nums=shuffled([1,2,3,4,5,6,7,8,9]);
@@ -32,9 +48,9 @@ function paint(){
  g.fill();g.stroke();text(c.word.toUpperCase(),cx,168,22,palette[c.wordInk],true,true);text(c.number,cx,203,61,palette[c.ink],true,true);text(c.shapeWord.toUpperCase(),cx,231,21,palette[c.shapeInk],true,true)}
  if(phase==='answer'){text(questions.map(q=>q.type.toUpperCase()+' ('+q.id+')').join(' AND '),482,461,13,'#c0cfd5');rect(369,480,226,28,4,'#080d13','#35b3c3');text('>',381,494,12,'#4dd7e3')}
 }
-function finish(title,message){clearTimeout(timer);cancelAnimationFrame(frame);phase='menu';el('answer').hidden=el('track').hidden=true;el('title').textContent=title;el('message').textContent=message;el('overlay').hidden=false;el('start').textContent='Play next round';el('start').focus()}
+function finish(title,message){clearTimeout(timer);cancelAnimationFrame(frame);phase='menu';publishPhase();el('answer').hidden=el('track').hidden=true;el('title').textContent=title;el('message').textContent=message;el('overlay').hidden=false;el('start').textContent='Play next round';el('start').focus()}
 function tick(){const left=deadline-performance.now();if(left<=0){finish('Time expired','Answer: '+expected);return}el('fill').style.transform='scaleX('+left/20000+')';frame=requestAnimationFrame(tick)}
-function begin(){makeRound();phase='memory';el('overlay').hidden=true;paint();timer=setTimeout(()=>{phase='answer';paint();el('answer').value='';el('answer').hidden=el('track').hidden=false;el('answer').focus();deadline=performance.now()+20000;tick()},4500)}
+function begin(){makeRound();phase='memory';roundKey=crypto.randomUUID().slice(0,8);publishPhase();el('overlay').hidden=true;paint();timer=setTimeout(()=>{phase='answer';paint();el('answer').value='';el('answer').hidden=el('track').hidden=false;el('answer').focus();deadline=performance.now()+20000;tick()},4500)}
 el('start').onclick=begin;el('answer').onkeydown=e=>{if(e.key==='Enter'&&phase==='answer')finish(el('answer').value.trim().toLowerCase().replace(/\s+/g,' ')===expected?'Correct':'Incorrect','Answer: '+expected)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phase!=='menu')finish('Round stopped','Start a fresh round when ready.')});makeRound();paint();
 </script></html>
